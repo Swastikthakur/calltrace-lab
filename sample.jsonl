@@ -1,0 +1,10 @@
+{"event_id":"a3","call_id":"demo-a","sequence":3,"kind":"callback_confirmed"}
+{"event_id":"a1","call_id":"demo-a","sequence":1,"kind":"call_started"}
+{"event_id":"a2","call_id":"demo-a","sequence":2,"kind":"callback_requested"}
+{"event_id":"a4","call_id":"demo-a","sequence":4,"kind":"call_ended"}
+{"event_id":"a2","call_id":"demo-a","sequence":2,"kind":"callback_requested"}
+{"event_id":"b1","call_id":"demo-b","sequence":1,"kind":"call_started"}
+{"event_id":"b3","call_id":"demo-b","sequence":3,"kind":"callback_confirmed"}
+{"event_id":"b4","call_id":"demo-b","sequence":4,"kind":"call_ended"}
+{"event_id":"c1","call_id":"demo-c","sequence":1,"kind":"call_started"}
+{"event_id":"c2","call_id":"demo-c","sequence":2,"kind":"call_ended"}
