@@ -4,7 +4,29 @@ Replay a voice workflow before it touches a CRM or schedules a callback. CallTra
 
 ## Demo
 
-Requires Python 3.11+ and no third-party packages.
+**What happens when a callback confirmation arrives twice?** This synthetic example delivers the confirmation before the request, then delivers the same confirmation again. CallTrace Lab sorts by source sequence and keeps one copy of each identical event ID.
+
+| Arrival | Source sequence | Event |
+| --- | ---: | --- |
+| 1 | 3 | Callback confirmed (`c3`) |
+| 2 | 1 | Call started (`c1`) |
+| 3 | 2 | Callback requested (`c2`) |
+| 4 | 3 | Callback confirmed again (`c3`) |
+
+Run this from the repo with Python 3.11 or newer. No dependencies, API keys, or phone numbers needed.
+
+```sh
+python calltrace.py replay /dev/stdin <<'JSONL'
+{"event_id":"c3","call_id":"callback-demo","sequence":3,"kind":"callback_confirmed"}
+{"event_id":"c1","call_id":"callback-demo","sequence":1,"kind":"call_started"}
+{"event_id":"c2","call_id":"callback-demo","sequence":2,"kind":"callback_requested"}
+{"event_id":"c3","call_id":"callback-demo","sequence":3,"kind":"callback_confirmed"}
+JSONL
+```
+
+**Result:** 3 accepted events, 1 duplicate, and exactly 1 proposed callback with the key `callback:callback-demo`. No callback is sent. The lab only proposes actions.
+
+### Try more delivery failures
 
 ```sh
 python calltrace.py replay sample.jsonl
@@ -12,7 +34,7 @@ python calltrace.py evaluate sample.jsonl --trials 500 --seed 7
 python -m unittest -v
 ```
 
-The sample has ten deliveries: nine distinct events and one duplicate. It proposes one callback for `demo-a`, quarantines `demo-b` because the confirmation has no matching request, and leaves `demo-c` alone. To check persistence, run `python calltrace.py replay sample.jsonl --db demo.sqlite` twice. The second run accepts zero new events and recomputes the same proposed action.
+The included sample proposes one callback for `demo-a`, quarantines `demo-b` because the confirmation has no matching request, and leaves `demo-c` alone. Add `--db demo.sqlite` to the replay command and run it twice: the second run accepts zero new events and returns the same proposed action.
 
 ## Architecture
 
