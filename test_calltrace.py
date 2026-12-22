@@ -81,6 +81,21 @@ class ReplayTests(unittest.TestCase):
             self.assertEqual(second["accepted"], 0)
             self.assertEqual(first["proposed_actions"], second["proposed_actions"])
 
+    def test_cli_rejects_duplicate_json_fields_before_ingesting(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "duplicate.jsonl"
+            database = Path(directory) / "calls.db"
+            valid = '{"event_id":"a","call_id":"demo","sequence":1,"kind":"call_started"}'
+            ambiguous = '{"event_id":"b","call_id":"demo","sequence":2,"sequence":3,"kind":"callback_requested"}'
+            path.write_text(valid + "\n" + ambiguous + "\n", encoding="utf-8")
+            output = subprocess.run(
+                [sys.executable, "calltrace.py", "replay", str(path), "--db", str(database)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(output.returncode, 2)
+            self.assertIn("duplicate.jsonl:2: duplicate JSON field: 'sequence'", output.stderr)
+            self.assertFalse(database.exists())
+
     def test_cli_validation_failure_has_useful_exit_status(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "broken.jsonl"
