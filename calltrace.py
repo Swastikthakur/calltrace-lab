@@ -123,12 +123,22 @@ def evaluate(events: list[Event], trials: int, seed: int) -> dict:
     }
 
 
+def _unique_json_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    """Reject duplicate JSON fields rather than silently keeping the last value."""
+    obj = {}
+    for key, value in pairs:
+        if key in obj:
+            raise ValueError(f"duplicate JSON field: {key!r}")
+        obj[key] = value
+    return obj
+
+
 def read_events(path: Path) -> list[Event]:
     out = []
     for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if line.strip():
             try:
-                out.append(Event.parse(json.loads(line)))
+                out.append(Event.parse(json.loads(line, object_pairs_hook=_unique_json_object)))
             except ValueError as exc:
                 raise ValueError(f"{path.name}:{number}: {exc}") from exc
     if not out:
