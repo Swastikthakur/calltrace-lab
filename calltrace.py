@@ -135,7 +135,8 @@ def _unique_json_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
 
 def read_events(path: Path) -> list[Event]:
     out = []
-    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+    # Split only on JSONL record newlines; Unicode line separators are valid inside strings.
+    for number, line in enumerate(path.read_text(encoding="utf-8").split("\n"), 1):
         if line.strip():
             try:
                 out.append(Event.parse(json.loads(line, object_pairs_hook=_unique_json_object)))
