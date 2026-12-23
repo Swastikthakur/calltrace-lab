@@ -96,6 +96,28 @@ class ReplayTests(unittest.TestCase):
             self.assertIn("duplicate.jsonl:2: duplicate JSON field: 'sequence'", output.stderr)
             self.assertFalse(database.exists())
 
+    def test_cli_preserves_unicode_line_separators_in_json_strings(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "unicode.jsonl"
+            records = [
+                dict(event_id="start", call_id="call\u2028\u2029\u0085a", sequence=1, kind="call_started"),
+                dict(event_id="request", call_id="call\u2028\u2029\u0085a", sequence=2, kind="callback_requested"),
+                dict(event_id="confirm", call_id="call\u2028\u2029\u0085a", sequence=3, kind="callback_confirmed"),
+            ]
+            path.write_text(
+                "\r\n".join(json.dumps(record, ensure_ascii=False) for record in records) + "\r\n",
+                encoding="utf-8",
+            )
+            output = subprocess.run(
+                [sys.executable, "calltrace.py", "replay", str(path)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(output.returncode, 0, output.stderr)
+            self.assertEqual(json.loads(output.stdout)["proposed_actions"], [
+                {"action": "schedule_callback", "call_id": "call\u2028\u2029\u0085a",
+                 "idempotency_key": "callback:call\u2028\u2029\u0085a"}
+            ])
+
     def test_cli_validation_failure_has_useful_exit_status(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "broken.jsonl"
