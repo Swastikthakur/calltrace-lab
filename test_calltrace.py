@@ -118,6 +118,38 @@ class ReplayTests(unittest.TestCase):
                  "idempotency_key": "callback:call\u2028\u2029\u0085a"}
             ])
 
+    def test_cli_rejects_unpaired_surrogates_before_creating_database(self):
+        base = dict(event_id="start", call_id="demo", sequence=1, kind="call_started")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "invalid.jsonl"
+            database = Path(directory) / "calls.db"
+            for key in ("event_id", "call_id"):
+                for surrogate in ("\ud800", "\udfff"):
+                    with self.subTest(key=key, surrogate=repr(surrogate)):
+                        invalid = dict(base, sequence=2, event_id="request", kind="callback_requested")
+                        invalid[key] = surrogate
+                        path.write_text(json.dumps(base) + "\n" + json.dumps(invalid) + "\n",
+                                        encoding="utf-8")
+                        output = subprocess.run(
+                            [sys.executable, "calltrace.py", "replay", str(path), "--db", str(database)],
+                            capture_output=True, text=True,
+                        )
+                        self.assertEqual(output.returncode, 2)
+                        self.assertIn(f"invalid.jsonl:2: invalid {key}: expected valid Unicode", output.stderr)
+                        self.assertFalse(database.exists())
+
+    def test_cli_accepts_escaped_non_bmp_unicode_identifiers(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "valid.jsonl"
+            event = dict(event_id="start-😀", call_id="demo-😀", sequence=1, kind="call_started")
+            path.write_text(json.dumps(event) + "\n", encoding="utf-8")
+            output = subprocess.run(
+                [sys.executable, "calltrace.py", "replay", str(path)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(output.returncode, 0, output.stderr)
+            self.assertEqual(json.loads(output.stdout)["calls"], {"demo-😀": "active"})
+
     def test_cli_validation_failure_has_useful_exit_status(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "broken.jsonl"
