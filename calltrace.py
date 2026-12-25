@@ -29,6 +29,10 @@ class Event:
             s = obj[key]
             if not isinstance(s, str) or not s.strip() or len(s) > 128:
                 raise ValueError(f"invalid {key}")
+            try:
+                s.encode("utf-8")
+            except UnicodeEncodeError as exc:
+                raise ValueError(f"invalid {key}: expected valid Unicode") from exc
         if type(obj["sequence"]) is not int or not 0 <= obj["sequence"] < 2**63:
             raise ValueError("sequence must be a non-negative signed 64-bit integer")
         if not isinstance(obj["kind"], str) or obj["kind"] not in KINDS:
